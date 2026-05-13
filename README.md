@@ -1,5 +1,22 @@
 # Payment Service — Technical Assessment
 
+## AI Usage Policy
+
+We assume you will use AI tools (Claude, Cursor, Copilot, etc.) — we use them too, and we want to hire engineers who use them well. **There is no penalty for using AI heavily. There is a penalty for shipping AI output you didn't review.**
+
+**As part of your submission, please include your AI session log(s).** Export the chat/transcript from whatever tool you used and attach it to your PR (commit it to the repo under `ai-session/`, or paste it into the PR description if short).
+
+What we look for in the transcript:
+
+- How you framed the problem and provided context to the model
+- How you spotted and handled ambiguities or conflicting information in the spec
+- How you verified the model's output instead of just accepting it
+- How you iterated when something was wrong
+
+If you prefer not to share your transcript for privacy reasons, let us know and we'll arrange a 30-minute live pairing session instead.
+
+---
+
 ## Context
 
 You are joining a fintech company that processes payments for business clients. This is a simplified version of our payment processing service built with **Spring Boot 3** and **Java 21**.
