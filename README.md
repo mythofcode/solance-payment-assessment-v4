@@ -2,7 +2,7 @@
 
 ## AI Usage Policy
 
-We assume you will use AI tools (Claude, Cursor, Copilot, etc.) — we use them too, and we want to hire engineers who use them well. **There is no penalty for using AI heavily. There is a penalty for shipping AI output you didn't review.**
+We assume you will use AI tools (Claude, Cursor, Copilot, etc.), we use them too, and we want to hire engineers who use them well. **There is no penalty for using AI heavily. There is a penalty for shipping AI output you didn't review.**
 
 **As part of your submission, please include your AI session log(s).** Export the chat/transcript from whatever tool you used and attach it to your PR (commit it to the repo under `ai-session/`, or paste it into the PR description if short).
 
