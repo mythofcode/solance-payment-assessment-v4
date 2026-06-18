@@ -1,0 +1,27 @@
+{
+  "exportedAt": "2026-06-18T10:55:00+01:00",
+  "session": [
+    { "role": "user", "time": "2026-06-18T10:20:00+01:00", "content": "run mvn test" },
+    { "role": "assistant", "time": "2026-06-18T10:20:01+01:00", "content": "Running Maven test suite now." },
+    { "role": "assistant", "time": "2026-06-18T10:20:31+01:00", "content": "Maven tests ran: 23 tests, 2 failures, 5 errors; BUILD FAILURE. Refer to target/surefire-reports." },
+    { "role": "user", "time": "2026-06-18T10:20:35+01:00", "content": "yes (inspect and fix)" },
+    { "role": "assistant", "time": "2026-06-18T10:20:36+01:00", "content": "Inspecting service and test code to identify the validation mismatch." },
+    { "role": "assistant", "time": "2026-06-18T10:20:36+01:00", "content": "Read PaymentService.java and PaymentServiceTest.java; found inverted amount comparison and wrong scheme mapping." },
+    { "role": "assistant", "time": "2026-06-18T10:20:50+01:00", "content": "Patched PaymentService: fix amount compare (compareTo>0) and swap scheme mapping (GBP->SWIFT)." },
+    { "role": "assistant", "time": "2026-06-18T10:21:10+01:00", "content": "Re-running mvn test after patch." },
+    { "role": "assistant", "time": "2026-06-18T10:23:36+01:00", "content": "All tests pass: 23 tests, BUILD SUCCESS." },
+    { "role": "user", "time": "2026-06-18T10:23:50+01:00", "content": "Implement FeeCalculationService.calculateFee per spec." },
+    { "role": "assistant", "time": "2026-06-18T10:23:51+01:00", "content": "Implemented FeeCalculationService with constructor-injected FxRateProvider and fee logic; added tests skeleton." },
+    { "role": "assistant", "time": "2026-06-18T10:24:30+01:00", "content": "Added FeeCalculationServiceTest and implemented tests with Mockito; updated assertions for double comparisons." },
+    { "role": "assistant", "time": "2026-06-18T10:36:10+01:00", "content": "Ran mvn test: all tests passed." },
+    { "role": "user", "time": "2026-06-18T10:36:30+01:00", "content": "Implement TransactionService.progressTransaction" },
+    { "role": "assistant", "time": "2026-06-18T10:36:31+01:00", "content": "Implemented progressTransaction with allowed transitions and updatedAt handling." },
+    { "role": "assistant", "time": "2026-06-18T10:37:00+01:00", "content": "Added TransactionServiceTest with positive and invalid-transition tests." },
+    { "role": "assistant", "time": "2026-06-18T10:37:30+01:00", "content": "Refactored transition validation into isPermittedTransition helper." },
+    { "role": "assistant", "time": "2026-06-18T10:38:10+01:00", "content": "Added additional positive transition tests and comprehensive invalid-transition matrix test." },
+    { "role": "assistant", "time": "2026-06-18T10:54:29+01:00", "content": "All tests pass locally (31 tests) after additions." },
+    { "role": "user", "time": "2026-06-18T10:54:45+01:00", "content": "Prepare to submit PR with comment 'Colm Smyth - 18/06/2026' and push." },
+    { "role": "assistant", "time": "2026-06-18T10:54:46+01:00", "content": "Committed changes locally as f503a75; push failed due to remote permission (403)." },
+    { "role": "assistant", "time": "2026-06-18T10:55:00+01:00", "content": "Session export created." }
+  ]
+}
