@@ -1,35 +1,30 @@
 package com.solance.assessment.service;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.offset;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import com.solance.assessment.api.model.FeeQuoteResponse;
+import com.solance.assessment.exception.ErrorCode;
+import com.solance.assessment.exception.PaymentException;
+import java.time.Instant;
+import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-/**
- * Tests for FeeCalculationService.
- *
- * <p>Instructions: Implement these tests alongside your FeeCalculationService implementation. Use
- * Mockito to mock the FxRateProvider so tests don't depend on the static rate table.
- *
- * <p>Expected test pattern:
- *
- * <pre>{@code
- * @BeforeEach
- * void setUp() {
- *     fxRateProvider = mock(FxRateProvider.class);
- *     feeCalculationService = new FeeCalculationService(fxRateProvider);
- * }
- * }</pre>
- */
 class FeeCalculationServiceTest {
 
-  // TODO: Declare fields
-  // private FeeCalculationService feeCalculationService;
-  // private FxRateProvider fxRateProvider;
+  private FeeCalculationService feeCalculationService;
+  private FxRateProvider fxRateProvider;
 
   @BeforeEach
   void setUp() {
-    // TODO: Initialize mocks and service
+    fxRateProvider = mock(FxRateProvider.class);
+    feeCalculationService = new FeeCalculationService(fxRateProvider);
   }
 
   @Nested
@@ -39,25 +34,46 @@ class FeeCalculationServiceTest {
     @Test
     @DisplayName("should apply flat fee of 500 minor units")
     void shouldApplyFlatFee() {
-      // Given: amount = 10000 (100.00 EUR), currency = "EUR", toCurrency = null
-      // When:  calculateFee(10000, "EUR", null)
-      // Then:  feeAmount = 500, totalAmount = 10500
-      //        convertedAmount, exchangeRate, feePercentage should be null
+      FeeQuoteResponse response = feeCalculationService.calculateFee(10000, "EUR", null);
+
+      assertThat(response.getFeeAmount()).isEqualTo(500);
+      assertThat(response.getTotalAmount()).isEqualTo(10500);
+      assertThat(response.getConvertedAmount()).isNull();
+      assertThat(response.getExchangeRate()).isNull();
+      assertThat(response.getFeePercentage()).isNull();
+      assertThat(response.getRateValidForSeconds()).isNull();
+      assertThat(response.getRateRefreshedAt()).isNull();
+      assertThat(response.getToCurrency()).isNull();
     }
 
     @Test
     @DisplayName("should treat blank toCurrency as domestic")
     void shouldTreatBlankToCurrencyAsDomestic() {
-      // Given: toCurrency = ""
-      // Then:  flat fee applied, not percentage
+      FeeQuoteResponse response = feeCalculationService.calculateFee(10000, "EUR", "");
+
+      assertThat(response.getFeeAmount()).isEqualTo(500);
+      assertThat(response.getTotalAmount()).isEqualTo(10500);
+      assertDomesticAttributesAreNull(response);
     }
 
     @Test
     @DisplayName("should treat same fromCurrency and toCurrency as domestic")
     void shouldTreatSameCurrencyAsDomestic() {
-      // Given: from = "EUR", to = "EUR"
-      // Then:  flat fee applied
+      FeeQuoteResponse response = feeCalculationService.calculateFee(10000, "EUR", "EUR");
+
+      assertThat(response.getFeeAmount()).isEqualTo(500);
+      assertThat(response.getTotalAmount()).isEqualTo(10500);
+      assertDomesticAttributesAreNull(response);
     }
+  }
+
+  private void assertDomesticAttributesAreNull(FeeQuoteResponse response) {
+      assertThat(response.getConvertedAmount()).isNull();
+      assertThat(response.getExchangeRate()).isNull();
+      assertThat(response.getFeePercentage()).isNull();
+      assertThat(response.getRateValidForSeconds()).isNull();
+      assertThat(response.getRateRefreshedAt()).isNull();
+      assertThat(response.getToCurrency()).isNull();
   }
 
   @Nested
@@ -67,27 +83,38 @@ class FeeCalculationServiceTest {
     @Test
     @DisplayName("should calculate percentage-based fee for FX payments")
     void shouldCalculatePercentageFee() {
-      // Given: amount = 100000 (1000.00 EUR), from = "EUR", to = "GBP"
-      //        mock rate = 0.856
-      // When:  calculateFee(100000, "EUR", "GBP")
-      // Then:  feeAmount   = round(100000 * 0.22 / 100) = 220
-      //        totalAmount = 100220
-      //        convertedAmount = round(100000 * 0.856) = 85600
-      //        exchangeRate = 0.856
-      //        feePercentage = 0.22
+      when(fxRateProvider.getRate("EUR", "GBP")).thenReturn(Optional.of(0.856));
+
+      FeeQuoteResponse response = feeCalculationService.calculateFee(100000, "EUR", "GBP");
+
+      assertThat(response.getFeeAmount()).isEqualTo(220);
+      assertThat(response.getTotalAmount()).isEqualTo(100220);
+      assertThat(response.getConvertedAmount()).isEqualTo(85600);
+      assertThat(response.getExchangeRate()).isCloseTo(0.856, offset(1e-9));
+      assertThat(response.getFeePercentage()).isCloseTo(0.22, offset(1e-9));
+      assertThat(response.getToCurrency()).isEqualTo("GBP");
     }
 
     @Test
     @DisplayName("should include rate validity of 45 seconds")
     void shouldIncludeRateValidity() {
-      // Then: rateValidForSeconds = 45
-      //       rateRefreshedAt is not null and is recent
+      when(fxRateProvider.getRate("EUR", "GBP")).thenReturn(Optional.of(0.856));
+      Instant before = Instant.now();
+
+      FeeQuoteResponse response = feeCalculationService.calculateFee(100000, "EUR", "GBP");
+
+      assertThat(response.getRateValidForSeconds()).isEqualTo(45);
+      assertThat(response.getRateRefreshedAt()).isNotNull().isAfterOrEqualTo(before);
     }
 
     @Test
     @DisplayName("should populate toCurrency in response")
     void shouldPopulateToCurrency() {
-      // Then: response.toCurrency = "GBP"
+      when(fxRateProvider.getRate("EUR", "GBP")).thenReturn(Optional.of(0.856));
+
+      FeeQuoteResponse response = feeCalculationService.calculateFee(100000, "EUR", "GBP");
+
+      assertThat(response.getToCurrency()).isEqualTo("GBP");
     }
   }
 
@@ -98,20 +125,30 @@ class FeeCalculationServiceTest {
     @Test
     @DisplayName("should reject zero amount")
     void shouldRejectZeroAmount() {
-      // Then: PaymentException with INVALID_AMOUNT
+      assertThatThrownBy(() -> feeCalculationService.calculateFee(0, "EUR", "GBP"))
+          .isInstanceOf(PaymentException.class)
+          .satisfies(ex -> assertThat(((PaymentException) ex).getErrorCode())
+              .isEqualTo(ErrorCode.INVALID_AMOUNT));
     }
 
     @Test
     @DisplayName("should reject negative amount")
     void shouldRejectNegativeAmount() {
-      // Then: PaymentException with INVALID_AMOUNT
+      assertThatThrownBy(() -> feeCalculationService.calculateFee(-100, "EUR", "GBP"))
+          .isInstanceOf(PaymentException.class)
+          .satisfies(ex -> assertThat(((PaymentException) ex).getErrorCode())
+              .isEqualTo(ErrorCode.INVALID_AMOUNT));
     }
 
     @Test
     @DisplayName("should throw when FX currency pair is not supported")
     void shouldThrowForUnsupportedCurrencyPair() {
-      // Given: mock returns Optional.empty()
-      // Then: PaymentException with INVALID_CURRENCY
+      when(fxRateProvider.getRate("EUR", "GBP")).thenReturn(Optional.empty());
+
+      assertThatThrownBy(() -> feeCalculationService.calculateFee(100000, "EUR", "GBP"))
+          .isInstanceOf(PaymentException.class)
+          .satisfies(ex -> assertThat(((PaymentException) ex).getErrorCode())
+              .isEqualTo(ErrorCode.INVALID_CURRENCY));
     }
   }
 }

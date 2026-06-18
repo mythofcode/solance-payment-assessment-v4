@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import java.time.Instant;
+import java.util.Set;
 
 @Service
 public class TransactionService {
@@ -47,13 +49,32 @@ public class TransactionService {
    * @throws PaymentException with INVALID_STATUS_TRANSITION if the transition is not allowed
    */
   public Transaction progressTransaction(UUID transactionId, TransactionStatus newStatus) {
-    // TODO: Implement this method
-    //
-    // 1. Look up the transaction by ID (throw TRANSACTION_NOT_FOUND if missing)
-    // 2. Check if the transition from current status to newStatus is valid
-    // 3. Update the status and set updatedAt to the current time
-    // 4. Save and return the updated transaction
+    Transaction tx =
+        transactionRepository
+            .findById(transactionId)
+            .orElseThrow(
+                () -> new PaymentException(ErrorCode.TRANSACTION_NOT_FOUND, "Transaction not found"));
 
-    throw new UnsupportedOperationException("Not implemented yet");
+    TransactionStatus current = tx.getStatus();
+
+    if (!isPermittedTransition(current, newStatus)) {
+      throw new PaymentException(
+          ErrorCode.INVALID_STATUS_TRANSITION,
+          "Invalid status transition: " + current + " -> " + newStatus);
+    }
+
+    tx.setStatus(newStatus);
+    tx.setUpdatedAt(Instant.now());
+    transactionRepository.save(tx);
+    return tx;
+  }
+
+  private boolean isPermittedTransition(TransactionStatus from, TransactionStatus to) {
+    return switch (from) {
+      case PENDING_APPROVAL -> (to == TransactionStatus.SUBMITTED || to == TransactionStatus.CANCELLED);
+      case SUBMITTED -> (to == TransactionStatus.PROCESSING);
+      case PROCESSING -> (to == TransactionStatus.COMPLETED || to == TransactionStatus.FAILED);
+      default -> false;
+    };
   }
 }

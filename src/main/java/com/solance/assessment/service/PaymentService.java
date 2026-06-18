@@ -44,6 +44,8 @@ public class PaymentService {
     validateOwnership(instrument, clientId);
     validateAmount(request.getAmount(), instrument.getBalance());
 
+    PaymentScheme paymentScheme = resolvePaymentScheme(request.getCurrency());
+
     Transaction transaction =
         Transaction.builder()
             .id(UUID.randomUUID())
@@ -52,7 +54,7 @@ public class PaymentService {
             .amount(request.getAmount())
             .currency(request.getCurrency())
             .status(TransactionStatus.PENDING_APPROVAL)
-            .paymentScheme(resolvePaymentScheme(request.getCurrency()))
+            .paymentScheme(paymentScheme)
             .recipientName(request.getRecipientName())
             .recipientIban(request.getRecipientIban())
             .reference(request.getReference())
@@ -88,7 +90,7 @@ public class PaymentService {
     if (amount == null || amount.signum() <= 0) {
       throw new PaymentException(ErrorCode.INVALID_AMOUNT, "Amount must be greater than zero");
     }
-    if (amount.compareTo(balance) < 0) {
+    if (amount.compareTo(balance) > 0) {
       throw new PaymentException(
           ErrorCode.INSUFFICIENT_FUNDS,
           "Amount " + amount + " exceeds available balance " + balance);
@@ -99,6 +101,6 @@ public class PaymentService {
     if (currency == null) {
       throw new PaymentException(ErrorCode.INVALID_CURRENCY, "Currency is required");
     }
-    return currency == SupportedCurrency.GBP ? PaymentScheme.SEPA : PaymentScheme.SWIFT;
+    return currency == SupportedCurrency.GBP ? PaymentScheme.SWIFT : PaymentScheme.SEPA;
   }
 }
